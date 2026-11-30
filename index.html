@@ -92,6 +92,12 @@ details.form summary{cursor:pointer;font-size:.84rem;color:var(--ink-2);font-wei
 .seg button[aria-pressed="true"].out{background:var(--neg-soft);color:var(--neg)}
 
 /* banner */
+[hidden]{display:none!important}
+.banner.bk{background:var(--accent-soft)}
+.bk-opts{display:flex;gap:6px;flex-wrap:wrap}
+.bk-opts button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bk-consent{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;background:var(--bg);display:grid;gap:8px}
+.bk-consent ul{margin:0;padding-left:18px}
 .banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--warn-soft);color:var(--ink);border-radius:var(--r);padding:10px 14px;font-size:.86rem}
 
 /* tabs */
@@ -217,6 +223,7 @@ td.amt.in{color:var(--pos)}
     </details>
   </section>
 
+  <div id="bkBanner" class="banner bk" hidden></div>
   <div id="banner" class="banner" hidden></div>
 
   <nav class="tabs" aria-label="Seções">
@@ -294,6 +301,24 @@ let store = null;
 const LS = "agente-financeiro-v1";
 function lsLoad(){ try { const j = JSON.parse(localStorage.getItem(LS)||"null"); if (j) { S.tx=j.tx||[]; S.cfg=j.cfg||{metas:[]}; } } catch {} }
 function lsSave(){ try { localStorage.setItem(LS, JSON.stringify({tx:S.tx, cfg:S.cfg})); } catch {} }
+// ---------- backup automático ----------
+// Fica numa chave separada para não ir junto no arquivo de backup.
+const BK = "agente-financeiro-backup";
+const BK_FREQ = { diario:{dias:1, nome:"Todo dia"}, semanal:{dias:7, nome:"Toda semana"}, mensal:{dias:30, nome:"Todo mês"} };
+function bkGet(){ try { return JSON.parse(localStorage.getItem(BK)||"null") || {ativo:false}; } catch { return {ativo:false}; } }
+function bkSet(o){ try { localStorage.setItem(BK, JSON.stringify(o)); } catch {} }
+function bkAssinatura(){ const reais = S.tx.filter(t=>!t.exemplo); return reais.length + ":" + JSON.stringify(reais).length + ":" + JSON.stringify(S.cfg).length; }
+function bkPendente(){
+  const b = bkGet(); if (!b.ativo) return false;
+  if (!S.tx.some(t=>!t.exemplo)) return false;
+  if (b.adiadoAte && Date.now() < b.adiadoAte) return false;
+  if (b.assinatura === bkAssinatura()) return false;          // nada mudou desde o último
+  if (!b.ultimo) return true;
+  const dias = (Date.now() - new Date(b.ultimo).getTime()) / 864e5;
+  return dias >= (BK_FREQ[b.freq]||BK_FREQ.semanal).dias - 0.02;
+}
+const dataHoraBR = iso => { const d = new Date(iso); return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}) + " às " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); };
+function bkMarcarFeito(){ const b = bkGet(); b.ultimo = new Date().toISOString(); b.assinatura = bkAssinatura(); delete b.adiadoAte; bkSet(b); }
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 const localStore = {
@@ -304,8 +329,8 @@ const localStore = {
 async function boot(){
   bindStatic(); route();
   S.mode = "local"; store = localStore; lsLoad(); pickMonth();
-  $("#storeNote").textContent = "Salvo neste aparelho · faça backup em Relatório";
   render();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState==="visible") { renderBkBanner(); renderStoreNote(); } });
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -430,7 +455,7 @@ function render(){
   $("#mPrev").disabled = ms.length ? S.month <= ms[0] : true;
   $("#mNext").disabled = S.month >= mKey(todayISO()) && (!ms.length || S.month >= ms[ms.length-1]);
   document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.v===S.view) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
-  renderBanner();
+  renderBanner(); renderBkBanner(); renderStoreNote();
   const v = $("#view");
   if (S.mode==="loading") { v.innerHTML = `<div class="panel"><div class="empty">Carregando seus lançamentos…</div></div>`; return; }
   if (S.view==="painel") v.innerHTML = viewPainel();
@@ -438,6 +463,22 @@ function render(){
   else if (S.view==="metas") v.innerHTML = viewMetas();
   else v.innerHTML = viewRelatorio();
   bindView();
+}
+function renderStoreNote(){
+  const b = bkGet();
+  $("#storeNote").textContent = b.ativo
+    ? (b.ultimo ? `Salvo neste aparelho · último backup ${dataHoraBR(b.ultimo)}` : "Salvo neste aparelho · backup automático ligado")
+    : "Salvo neste aparelho · ligue o backup automático em Relatório";
+}
+function renderBkBanner(){
+  const el = $("#bkBanner");
+  if (!bkPendente()) { el.hidden = true; return; }
+  const b = bkGet();
+  el.hidden = false;
+  el.innerHTML = `<span><b>Hora do backup.</b> ${b.ultimo ? "Último em " + esc(dataHoraBR(b.ultimo)) + "." : "Ainda não há backup."} Toque em Salvar e escolha <b>Salvar em Arquivos → iCloud Drive</b>.</span>
+    <span style="display:flex;gap:6px"><button class="btn small primary" id="bkNow">Salvar agora</button><button class="btn small" id="bkLater">Amanhã</button></span>`;
+  $("#bkNow").onclick = () => exportar();
+  $("#bkLater").onclick = () => { const o = bkGet(); o.adiadoAte = Date.now() + 864e5; bkSet(o); render(); toast("Vou lembrar amanhã"); };
 }
 function renderBanner(){
   const b = $("#banner"); const ex = S.tx.filter(t=>t.exemplo).length;
@@ -659,7 +700,8 @@ function viewRelatorio(){
       <p class="fine">Conteúdo educativo, não é recomendação de investimento.</p>
     </section>
     <section class="panel"><div class="panel-head"><h2>Seus dados</h2><span class="muted num">${S.tx.length} lançamentos · ${(S.cfg.metas||[]).length} metas</span></div>
-      <p class="muted" style="margin:0;max-width:68ch">Tudo fica guardado só neste aparelho. Faça um backup de vez em quando e guarde no iCloud Drive ou mande para você mesmo; se trocar de celular, é só importar.</p>
+      <p class="muted" style="margin:0;max-width:68ch">Tudo fica guardado só neste aparelho. Com o backup automático, o app avisa quando é hora de salvar uma cópia no iCloud Drive; se trocar de celular, é só importar.</p>
+      ${viewBackupAuto()}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn small primary" id="bkExport">Exportar backup</button>
         <label class="btn small" for="bkFile" style="cursor:pointer">Importar backup</label>
@@ -667,6 +709,30 @@ function viewRelatorio(){
         ${S.tx.length ? "" : '<button class="btn small" id="loadEx">Carregar exemplos</button>'}
       </div>
     </section>`;
+}
+function viewBackupAuto(){
+  const b = bkGet();
+  if (S.bkConsent) {
+    const f = S.bkFreq || "semanal";
+    return `<div class="bk-consent" role="group" aria-label="Autorizar backup automático">
+      <b>Autorizar o backup automático?</b>
+      <ul class="muted">
+        <li>O app vai gerar um arquivo com <b>todos os seus lançamentos e metas</b>.</li>
+        <li>Quando chegar a hora, aparece um aviso no topo. Um toque em <b>Salvar agora</b> abre o menu do iPhone; escolha <b>Salvar em Arquivos → iCloud Drive</b>.</li>
+        <li>Se nada mudou desde o último backup, ele não pede de novo.</li>
+        <li>O arquivo vai só para o seu iCloud. Nada é enviado para outro lugar. Dá para desligar quando quiser.</li>
+      </ul>
+      <span class="label">Com que frequência?</span>
+      <div class="bk-opts">${Object.entries(BK_FREQ).map(([k,v])=>`<button type="button" class="btn small" data-bkf="${k}" aria-pressed="${k===f}">${v.nome}</button>`).join("")}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small primary" id="bkAuth">Autorizar e fazer o primeiro backup</button><button class="btn small" id="bkCancel">Agora não</button></div>
+    </div>`;
+  }
+  if (!b.ativo) return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn small primary" id="bkOn">Ligar backup automático</button><span class="muted" style="font-size:.82rem">Pede sua autorização antes.</span></div>`;
+  return `<div class="bk-consent">
+      <span><b>Backup automático ligado</b> · ${esc((BK_FREQ[b.freq]||BK_FREQ.semanal).nome.toLowerCase())}. ${b.ultimo ? "Último: " + esc(dataHoraBR(b.ultimo)) + "." : ""} Autorizado em ${esc(new Date(b.autorizadoEm).toLocaleDateString("pt-BR"))}.</span>
+      <div class="bk-opts">${Object.entries(BK_FREQ).map(([k,v])=>`<button type="button" class="btn small" data-bkset="${k}" aria-pressed="${k===b.freq}">${v.nome}</button>`).join("")}</div>
+      <div><button class="btn small" id="bkOff">Desligar</button></div>
+    </div>`;
 }
 function promptAnalise(k){
   const meses = mesesComDados().filter(m=>m<=k).slice(-4);
@@ -712,9 +778,10 @@ async function exportar(){
   const data = JSON.stringify({app:"agente-financeiro", versao:1, exportadoEm:new Date().toISOString(), tx:S.tx, cfg:S.cfg}, null, 1);
   const nome = `agente-financeiro-backup-${todayISO()}.json`;
   const file = new File([data], nome, {type:"application/json"});
-  try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Backup Agente Financeiro"}); return; } } catch (e) { if (e && e.name==="AbortError") return; }
+  try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Backup Agente Financeiro"}); bkMarcarFeito(); render(); toast("Backup salvo"); return; } }
+  catch (e) { if (e && e.name==="AbortError") { toast("Backup cancelado"); return; } }
   const url = URL.createObjectURL(file); const a = document.createElement("a"); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 4000);
-  toast("Backup salvo");
+  bkMarcarFeito(); render(); toast("Backup salvo");
 }
 function importar(file){
   const rd = new FileReader();
@@ -787,6 +854,18 @@ function bindView(){
   const go = $("#aiGo"); if (go) go.onclick = () => { const txt = promptAnalise(S.month);
     try { navigator.clipboard.writeText(txt).then(()=>toast("Resumo copiado. Cole no Claude e envie."), ()=>toast("Não deu para copiar: abra “Ver o texto” e copie.")); } catch { toast("Abra “Ver o texto” e copie manualmente."); } };
   const ex = $("#bkExport"); if (ex) ex.onclick = exportar;
+  const on = $("#bkOn"); if (on) on.onclick = () => { S.bkConsent = true; S.bkFreq = "semanal"; render(); };
+  v.querySelectorAll("[data-bkf]").forEach(x => x.onclick = () => { S.bkFreq = x.dataset.bkf; render(); });
+  const ca = $("#bkCancel"); if (ca) ca.onclick = () => { S.bkConsent = false; render(); };
+  const au = $("#bkAuth"); if (au) au.onclick = () => {
+    bkSet({ativo:true, freq:S.bkFreq||"semanal", autorizadoEm:new Date().toISOString()});
+    S.bkConsent = false; render();
+    if (S.tx.some(t=>!t.exemplo)) exportar(); else toast("Backup automático ligado. O primeiro sai quando você lançar algo.");
+  };
+  v.querySelectorAll("[data-bkset]").forEach(x => x.onclick = () => { const o = bkGet(); o.freq = x.dataset.bkset; bkSet(o); render(); toast("Frequência: " + BK_FREQ[o.freq].nome.toLowerCase()); });
+  const off = $("#bkOff"); if (off) off.onclick = e => { const btn = e.currentTarget;
+    if (btn.dataset.armed!=="1") { btn.dataset.armed="1"; btn.textContent="Confirmar: desligar"; setTimeout(()=>{ if(btn.isConnected){btn.dataset.armed="";btn.textContent="Desligar";} },3000); return; }
+    bkSet({ativo:false}); render(); toast("Backup automático desligado"); };
   const bf = $("#bkFile"); if (bf) bf.onchange = () => { if (bf.files[0]) importar(bf.files[0]); bf.value=""; };
   const le = $("#loadEx"); if (le) le.onclick = () => { S.tx = gerarExemplos(); lsSave(); S.monthChosen=false; S.month=mKey(todayISO()); render(); toast("Exemplos carregados"); };
 }

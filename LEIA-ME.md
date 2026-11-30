@@ -33,7 +33,9 @@ Abra o Claude Code nesta pasta e peça a mudança. O Claude edita os arquivos, s
 
 ## Backup
 
-Os dados ficam só no aparelho. Em **Relatório → Seus dados → Exportar backup**, salve o arquivo no iCloud Drive. Para restaurar ou passar para outro aparelho, use **Importar backup**.
+Os dados ficam só no aparelho. Em **Relatório → Seus dados → Ligar backup automático**, o app pede sua autorização e a frequência (diária, semanal ou mensal). Quando chega a hora, e só se houve mudança, aparece um aviso no topo: toque em **Salvar agora → Salvar em Arquivos → iCloud Drive**. O iPhone não deixa um app da web gravar no iCloud sem esse toque.
+
+Para restaurar ou passar para outro aparelho, use **Importar backup**.
 
 ## Claude
 
