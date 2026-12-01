@@ -873,10 +873,10 @@ function viewBackupAuto(){
       <div><button class="btn small" id="bkOff">Desligar</button></div>
     </div>`;
 }
-const APP_VERSAO = "2026-12-01-3";
+const APP_VERSAO = "2026-12-01-4";
 const SUG_TIPOS = ["Ideia", "Problema", "Mudança no visual"];
 // Número que recebe as sugestões (só dígitos, com 55 e DDD). Vazio = o WhatsApp pede para escolher o contato.
-const SUG_WHATS = "558393719932";
+const SUG_WHATS = "5583993719932";
 function sugTexto(){
   const txt = ($("#sugTxt")?.value || "").trim();
   const ua = navigator.userAgent; const ios = (ua.match(/OS (\d+)_(\d+)/)||[]).slice(1).join(".");
