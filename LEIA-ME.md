@@ -41,6 +41,11 @@ Para restaurar ou passar para outro aparelho, use **Importar backup**.
 
 Em **Relatório → Analisar com o Claude**, o app copia um resumo (só os totais por categoria) e abre o Claude na sua conta. Cole a mensagem e envie.
 
+## Lançar por voz e por foto
+
+- **Voz (microfone):** fale como no áudio do WhatsApp: "gastei 80 no mercado", "recebi 3.200 de salário". Também entende comandos sobre o último lançamento: "apagar o último", "mudar o último para lazer", "corrigir o último para 120". Sempre pede confirmação. Se o iPhone não liberar o microfone para o app, use o microfone do teclado.
+- **Foto (câmera):** fotografe a nota, o cupom ou o comprovante. O app lê o texto no próprio aparelho (nada é enviado para fora), acha o valor total, a data e o tipo de gasto, e mostra para você confirmar. Na primeira vez baixa o leitor (~5 MB).
+
 ## Sugestões
 
-Em **Relatório → Enviar sugestão**, quem estiver testando escreve a ideia ou o problema e envia pelo WhatsApp, pelo GitHub (vira uma *issue* no repositório) ou por outro app. Vai junto só a versão do app e o tipo de aparelho, nunca lançamentos ou valores. Para implementar, abra o Claude Code nesta pasta e peça: "veja as sugestões no GitHub".
+Em **Relatório → Enviar sugestão**, quem estiver testando escreve a ideia ou o problema e envia pelo WhatsApp (número em `SUG_WHATS`, no `index.html`) ou por outro app. Vai junto só a versão do app e o tipo de aparelho, nunca lançamentos ou valores.

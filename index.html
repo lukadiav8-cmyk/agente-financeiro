@@ -72,6 +72,12 @@ button{cursor:pointer}
 .btn.small{padding:5px 10px;font-size:.8rem}
 .btn.danger{color:var(--neg)}
 .btn:disabled{opacity:.5;cursor:default}
+.icon-btn{width:46px;justify-content:center;padding:9px 0;font-size:1.05rem}
+.icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn.rec{background:var(--neg);border-color:var(--neg);color:#fff;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.6}}
+.bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden;flex:1 1 120px;min-width:80px}
+.bar>i{display:block;height:100%;background:var(--accent);transition:width .2s}
 .preview{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.88rem}
 .chip{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:.76rem;font-weight:600;background:var(--sunk);color:var(--ink-2);white-space:nowrap}
 .chip.in{background:var(--pos-soft);color:var(--pos)}
@@ -201,7 +207,10 @@ td.amt.in{color:var(--pos)}
 
   <section class="quick" aria-label="Novo lançamento">
     <form id="quickForm" class="quick-row" autocomplete="off">
-      <input id="quickText" placeholder="Escreva como falaria: “gastei 150 de gasolina hoje” ou “recebi salário 3.200”" aria-label="Descreva o lançamento">
+      <input id="quickText" placeholder="Escreva, fale ou fotografe: “gastei 150 de gasolina hoje”" aria-label="Descreva o lançamento">
+      <button class="btn icon-btn" type="button" id="micBtn" aria-label="Lançar por voz" title="Falar"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button>
+      <button class="btn icon-btn" type="button" id="camBtn" aria-label="Ler nota por foto" title="Foto da nota"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+      <input type="file" id="camFile" accept="image/*" hidden>
       <button class="btn primary" type="submit" id="quickBtn">Lançar</button>
     </form>
     <div id="quickPreview" class="preview" hidden></div>
@@ -420,11 +429,132 @@ function bindStatic(){
   });
   $("#quickForm").addEventListener("submit", e => {
     e.preventDefault(); if (!canWrite()) return;
-    const r = interpretar($("#quickText").value);
+    processarTexto($("#quickText").value);
+  });
+  $("#micBtn").onclick = () => voz();
+  $("#camBtn").onclick = () => $("#camFile").click();
+  $("#camFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) lerNota(f); };
+}
+function processarTexto(texto){
+    if (!canWrite()) return;
+    const cmd = comando(texto); if (cmd) { mostrarComando(cmd); return; }
+    const r = interpretar(texto);
     if (!r) return;
     if (r.erro) { S.pending=null; showPreview(r.erro); return; }
     S.pending = r; showPreview();
-  });
+}
+// ---------- comandos (texto ou voz) sobre o último lançamento ----------
+function ultimoTx(){ const reais = S.tx.filter(t=>!t.exemplo); const l = reais.length ? reais : S.tx; return l.slice().sort((a,b)=>(a.criadoEm||a.data).localeCompare(b.criadoEm||b.data)).pop(); }
+function achaCategoria(s, tipo){ for (const t of tipo?[tipo]:["saida","entrada"]) for (const c of CATS[t]) if (norm(c.nome)===s || c.kw.some(k=>s.includes(norm(k))) || s.includes(norm(c.nome))) return c; return null; }
+function comando(texto){
+  const s = norm(texto.trim()); if (!s) return null;
+  const alvo = /\b(ultimo|ultima|anterior)\b/.test(s);
+  if (/^(desfaz|desfazer|cancela o ultimo|cancelar o ultimo)/.test(s) || (/\b(apaga|apagar|exclui|excluir|remove|remover|deleta|deletar)\b/.test(s) && alvo))
+    return {acao:"apagar"};
+  if (alvo && /\b(muda|mudar|altera|alterar|troca|trocar|corrige|corrigir)\b/.test(s)) {
+    const t = ultimoTx(); if (!t) return {erro:"Ainda não há lançamentos para alterar."};
+    if (/\bentrada\b/.test(s) && !/\bsaida\b/.test(s)) return {acao:"tipo", tipo:"entrada"};
+    if (/\bsaida\b/.test(s) && !/\bentrada\b/.test(s)) return {acao:"tipo", tipo:"saida"};
+    const vm = s.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);
+    if (vm && /\b(valor|para|pra|r\$|reais)\b/.test(s)) { const v = parseValor(vm[1]); if (v>0) return {acao:"valor", valor:Math.round(v*100)/100}; }
+    const c = achaCategoria(s.replace(/.*\b(para|pra|como)\b/, ""), t.tipo); if (c) return {acao:"categoria", categoria:c.id};
+    return {erro:"Entendi que é para mudar o último lançamento, mas não o quê. Ex.: “mudar o último para alimentação” ou “corrigir o último para 120”."};
+  }
+  return null;
+}
+function mostrarComando(cmd){
+  const box = $("#quickPreview"); box.hidden = false;
+  if (cmd.erro) { box.innerHTML = `<span class="chip warn">!</span><span>${esc(cmd.erro)}</span>`; return; }
+  const t = ultimoTx(); if (!t) { box.innerHTML = `<span class="chip warn">!</span><span>Ainda não há lançamentos.</span>`; return; }
+  const atual = `${esc(CAT_BY_ID[t.categoria]?.nome||t.categoria)} ${brl(t.valor)} em ${t.data.split("-").reverse().join("/")}`;
+  const novo = cmd.acao==="apagar" ? null : {...t, ...(cmd.acao==="valor"?{valor:cmd.valor}:{}), ...(cmd.acao==="categoria"?{categoria:cmd.categoria}:{}),
+    ...(cmd.acao==="tipo"?{tipo:cmd.tipo, categoria: (achaCategoria(norm(t.descricao||""), cmd.tipo)||{id:cmd.tipo==="entrada"?"outras_entradas":"outros"}).id}:{})};
+  box.innerHTML = cmd.acao==="apagar"
+    ? `<span class="chip warn">Apagar</span><span>o último lançamento: <b>${atual}</b>?</span>`
+    : `<span class="chip acc">Alterar</span><span><b>${atual}</b> → <b>${esc(CAT_BY_ID[novo.categoria].nome)} ${brl(novo.valor)}</b> (${novo.tipo==="entrada"?"entrada":"saída"})</span>`;
+  box.innerHTML += ` <button class="btn small primary" id="cmOk">Confirmar</button><button class="btn small" id="cmNo">Cancelar</button>`;
+  $("#cmNo").onclick = () => { box.hidden = true; };
+  $("#cmOk").onclick = async () => { box.hidden = true; $("#quickText").value = "";
+    if (cmd.acao==="apagar") { await store.del(t.id); toast("Último lançamento apagado"); return; }
+    S.tx = S.tx.map(x => x.id===t.id ? novo : x); lsSave(); render(); toast("Lançamento alterado"); };
+}
+
+// ---------- voz ----------
+function voz(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const inp = $("#quickText"), btn = $("#micBtn");
+  const fallback = msg => { inp.focus(); const box=$("#quickPreview"); box.hidden=false;
+    box.innerHTML = `<span class="chip acc">Voz</span><span>${esc(msg)} Toque no <b>microfone do teclado</b> do iPhone, fale e depois toque em <b>Lançar</b>.</span>`; };
+  if (voz.rec) { voz.rec.stop(); return; }
+  if (!SR) { fallback("Este modo do iPhone não libera o microfone direto para o app."); return; }
+  const rec = new SR(); voz.rec = rec; let final = "", erro = null;
+  rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  rec.onstart = () => { btn.classList.add("rec"); btn.setAttribute("aria-label","Parar"); inp.value = ""; inp.placeholder = "Ouvindo… fale o lançamento"; };
+  rec.onresult = e => { let txt = ""; for (const r of e.results) txt += r[0].transcript; inp.value = txt; if (e.results[e.results.length-1].isFinal) final = txt; };
+  rec.onerror = e => { erro = e.error; };
+  rec.onend = () => { voz.rec = null; btn.classList.remove("rec"); btn.setAttribute("aria-label","Lançar por voz");
+    inp.placeholder = "Escreva, fale ou fotografe: “gastei 150 de gasolina hoje”";
+    const txt = (final || inp.value).trim();
+    if (txt) { processarTexto(txt); return; }
+    if (erro === "not-allowed" || erro === "service-not-allowed") fallback("O microfone não foi liberado para o app.");
+    else if (erro && erro !== "aborted") fallback("Não consegui ouvir.");
+  };
+  try { rec.start(); } catch { voz.rec = null; fallback("Não deu para usar o microfone."); }
+}
+
+// ---------- foto da nota (OCR no próprio aparelho) ----------
+const OCR_LIB = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+function carregarScript(src){ return new Promise((ok, falha) => { if (window.Tesseract) return ok(); const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = falha; document.head.appendChild(sc); }); }
+async function reduzirImagem(file){
+  const img = await createImageBitmap(file).catch(()=>null); if (!img) return file;
+  const max = 1800, k = Math.min(1, max/Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+  const g = c.getContext("2d"); g.filter = "grayscale(1) contrast(1.35)"; g.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
+function progressoNota(txt, p){ const box=$("#quickPreview"); box.hidden=false;
+  box.innerHTML = `<span class="chip acc">Foto</span><span>${esc(txt)}</span>${p!=null?`<span class="bar"><i style="width:${Math.round(p*100)}%"></i></span>`:""}`; }
+async function lerNota(file){
+  if (!canWrite()) return;
+  progressoNota("Preparando a leitura… (na primeira vez baixa o leitor, ~5 MB)", 0);
+  try {
+    await carregarScript(OCR_LIB);
+    if (!lerNota.worker) lerNota.worker = await Tesseract.createWorker("por", 1, { logger: m => {
+      if (m.status === "recognizing text") progressoNota("Lendo a nota…", m.progress);
+      else if (/loading|initializing/.test(m.status)) progressoNota("Preparando o leitor…", m.progress); } });
+    const imagem = await reduzirImagem(file);
+    progressoNota("Lendo a nota…", 0);
+    const { data } = await lerNota.worker.recognize(imagem);
+    const r = interpretarNota(data.text || "");
+    if (!r) { showPreview("Não achei o valor na foto. Tente de novo mais perto, com a nota reta e bem iluminada, ou digite o lançamento."); return; }
+    S.pending = r; showPreview();
+    const box = $("#quickPreview"); box.insertAdjacentHTML("afterbegin", `<span class="chip acc">Da foto</span>`);
+    box.insertAdjacentHTML("beforeend", `<details style="flex-basis:100%"><summary class="muted" style="font-size:.8rem">Ver o texto lido</summary><pre style="white-space:pre-wrap;font-size:.72rem;max-height:160px;overflow:auto">${esc(data.text)}</pre></details>`);
+  } catch (e) {
+    showPreview("Não consegui ler a foto agora. Na primeira vez precisa de internet para baixar o leitor.");
+  }
+}
+function interpretarNota(texto){
+  const linhas = texto.split(/\n/).map(l=>l.trim()).filter(Boolean);
+  const dinheiro = /(\d{1,3}(?:[.\s]\d{3})*,\d{2}|\d+[.,]\d{2})(?!\d)/g;
+  const valorDe = str => { const m = [...str.matchAll(dinheiro)].map(x => parseValor(x[1].replace(/\s/g,"").replace(/^(\d+)\.(\d{2})$/,"$1,$2"))).filter(v=>v>0); return m.length ? m[m.length-1] : null; };
+  let valor = null;
+  const prioridades = [/valor\s*(a\s*)?pag|total\s*a\s*pagar|valor\s*total|total\s*geral/i, /\btotal\b/i, /valor|pago|pix|transfer/i];
+  for (const re of prioridades) { for (let i=0;i<linhas.length && valor==null;i++) if (re.test(linhas[i]) && !/sub-?total|troco|desconto|tributo|imposto|aprox/i.test(linhas[i])) {
+      valor = valorDe(linhas[i]) ?? (linhas[i+1] ? valorDe(linhas[i+1]) : null); } if (valor!=null) break; }
+  if (valor == null) { const todos = [...texto.matchAll(dinheiro)].map(x=>parseValor(x[1].replace(/\s/g,"").replace(/^(\d+)\.(\d{2})$/,"$1,$2"))).filter(v=>v>0 && v<1e6); if (todos.length) valor = Math.max(...todos); }
+  if (!(valor>0)) return null;
+  let data = todayISO(); const dm = texto.match(/\b(\d{2})[\/.-](\d{2})[\/.-](\d{2,4})\b/);
+  if (dm) { const y = dm[3].length===2 ? "20"+dm[3] : dm[3], d=+dm[1], m=+dm[2]; if (d>=1&&d<=31&&m>=1&&m<=12 && +y>=2000 && +y<=2100) data = `${y}-${pad(m)}-${pad(d)}`; }
+  const s = norm(texto);
+  const entrada = /(pix|transferencia)\s+recebid|voce recebeu|credito em conta|recebimento/.test(s);
+  const tipo = entrada ? "entrada" : "saida";
+  let cat = tipo==="entrada" ? "outras_entradas" : "outros";
+  const extra = { combustivel:["gasolina","etanol","diesel","posto","combust","litros"], alimentacao:["supermerc","mercado","padaria","restaurante","lanchonete","acougue","hortifruti","ifood","atacad"], saude:["farmacia","drogaria"], luz:["energia","eletric","kwh"], agua:["saneamento","agua e esgoto"], internet:["internet","fibra","telecom"] };
+  const achou = CATS[tipo].find(c => c.kw.some(k => s.includes(norm(k)))) || (tipo==="saida" && CATS.saida.find(c => (extra[c.id]||[]).some(k => s.includes(k))));
+  if (achou) cat = achou.id;
+  const loja = (linhas.find(l => /[a-z]{3,}/i.test(l) && !/cnpj|cpf|cupom|nota|fiscal|documento|extrato|danfe|comprovante|^\W*$/i.test(l)) || "Nota").replace(/\s+/g," ").slice(0,60);
+  return { tipo, valor: Math.round(valor*100)/100, categoria: cat, descricao: loja, data, foto: true };
 }
 function canWrite(){ if (!store) { toast("Ainda carregando…"); return false; } if (S.readOnly) { toast("Só o dono deste painel pode alterar os dados."); return false; } return true; }
 function showPreview(err){
@@ -715,7 +845,6 @@ function viewRelatorio(){
       <textarea id="sugTxt" rows="4" maxlength="1500" placeholder="Ex.: queria uma categoria para pet; o botão X fica escondido no meu celular…" style="width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;font:inherit;font-size:.9rem">${esc(S.sugTxt||"")}</textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn small primary" data-sugvia="whatsapp">Enviar pelo WhatsApp</button>
-        <button class="btn small" data-sugvia="github">Abrir no GitHub</button>
         <button class="btn small" data-sugvia="share">Outro app</button>
       </div>
     </section>`;
@@ -744,9 +873,10 @@ function viewBackupAuto(){
       <div><button class="btn small" id="bkOff">Desligar</button></div>
     </div>`;
 }
-const APP_VERSAO = "2026-12-01-1";
+const APP_VERSAO = "2026-12-01-2";
 const SUG_TIPOS = ["Ideia", "Problema", "Mudança no visual"];
-const REPO = "https://github.com/lukadiav8-cmyk/agente-financeiro";
+// Número que recebe as sugestões (só dígitos, com 55 e DDD). Vazio = o WhatsApp pede para escolher o contato.
+const SUG_WHATS = "";
 function sugTexto(){
   const txt = ($("#sugTxt")?.value || "").trim();
   const ua = navigator.userAgent; const ios = (ua.match(/OS (\d+)_(\d+)/)||[]).slice(1).join(".");
@@ -758,11 +888,8 @@ async function enviarSugestao(via){
   const s = sugTexto();
   if (s.txt.length < 3) { toast("Escreva a sugestão primeiro."); $("#sugTxt")?.focus(); return; }
   const corpo = `${s.tipo}: ${s.txt}\n\n— ${s.rodape}`;
-  if (via === "whatsapp") { window.open("https://wa.me/?text=" + encodeURIComponent("Sugestão para o Agente Financeiro\n\n" + corpo), "_blank", "noopener"); }
-  else if (via === "github") {
-    const titulo = `${s.tipo}: ${s.txt.split("\n")[0].slice(0,70)}`;
-    window.open(`${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(s.txt + "\n\n---\n" + s.rodape)}`, "_blank", "noopener");
-  } else {
+  if (via === "whatsapp") { window.open(`https://wa.me/${SUG_WHATS}?text=` + encodeURIComponent("Sugestão para o Agente Financeiro\n\n" + corpo), "_blank", "noopener"); }
+  else {
     try { if (navigator.share) { await navigator.share({title:"Sugestão para o Agente Financeiro", text:corpo}); }
           else { await navigator.clipboard.writeText(corpo); toast("Texto copiado. Cole onde quiser."); return; } }
     catch (e) { if (e && e.name==="AbortError") return; toast("Não deu para compartilhar."); return; }
