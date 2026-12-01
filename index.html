@@ -708,6 +708,16 @@ function viewRelatorio(){
         <input type="file" id="bkFile" accept="application/json,.json" hidden>
         ${S.tx.length ? "" : '<button class="btn small" id="loadEx">Carregar exemplos</button>'}
       </div>
+    </section>
+    <section class="panel" id="sugPanel"><div class="panel-head"><h2>Enviar sugestão</h2><span class="muted num">versão ${esc(APP_VERSAO)}</span></div>
+      <p class="muted" style="margin:0;max-width:68ch">Achou um problema ou teve uma ideia? Escreva aqui e envie. Seus lançamentos e valores não vão junto.</p>
+      <div class="bk-opts" role="group" aria-label="Tipo de sugestão">${SUG_TIPOS.map(t=>`<button type="button" class="btn small" data-sugt="${t}" aria-pressed="${t===(S.sugTipo||SUG_TIPOS[0])}">${t}</button>`).join("")}</div>
+      <textarea id="sugTxt" rows="4" maxlength="1500" placeholder="Ex.: queria uma categoria para pet; o botão X fica escondido no meu celular…" style="width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;font:inherit;font-size:.9rem">${esc(S.sugTxt||"")}</textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn small primary" data-sugvia="whatsapp">Enviar pelo WhatsApp</button>
+        <button class="btn small" data-sugvia="github">Abrir no GitHub</button>
+        <button class="btn small" data-sugvia="share">Outro app</button>
+      </div>
     </section>`;
 }
 function viewBackupAuto(){
@@ -733,6 +743,32 @@ function viewBackupAuto(){
       <div class="bk-opts">${Object.entries(BK_FREQ).map(([k,v])=>`<button type="button" class="btn small" data-bkset="${k}" aria-pressed="${k===b.freq}">${v.nome}</button>`).join("")}</div>
       <div><button class="btn small" id="bkOff">Desligar</button></div>
     </div>`;
+}
+const APP_VERSAO = "2026-12-01-1";
+const SUG_TIPOS = ["Ideia", "Problema", "Mudança no visual"];
+const REPO = "https://github.com/lukadiav8-cmyk/agente-financeiro";
+function sugTexto(){
+  const txt = ($("#sugTxt")?.value || "").trim();
+  const ua = navigator.userAgent; const ios = (ua.match(/OS (\d+)_(\d+)/)||[]).slice(1).join(".");
+  const aparelho = /iPhone/.test(ua) ? `iPhone${ios?" iOS "+ios:""}` : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Computador";
+  const instalado = (navigator.standalone || matchMedia("(display-mode: standalone)").matches) ? "app instalado" : "navegador";
+  return { tipo: S.sugTipo || SUG_TIPOS[0], txt, rodape: `App Agente Financeiro · versão ${APP_VERSAO} · ${aparelho} · ${instalado} · tela ${S.view}` };
+}
+async function enviarSugestao(via){
+  const s = sugTexto();
+  if (s.txt.length < 3) { toast("Escreva a sugestão primeiro."); $("#sugTxt")?.focus(); return; }
+  const corpo = `${s.tipo}: ${s.txt}\n\n— ${s.rodape}`;
+  if (via === "whatsapp") { window.open("https://wa.me/?text=" + encodeURIComponent("Sugestão para o Agente Financeiro\n\n" + corpo), "_blank", "noopener"); }
+  else if (via === "github") {
+    const titulo = `${s.tipo}: ${s.txt.split("\n")[0].slice(0,70)}`;
+    window.open(`${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(s.txt + "\n\n---\n" + s.rodape)}`, "_blank", "noopener");
+  } else {
+    try { if (navigator.share) { await navigator.share({title:"Sugestão para o Agente Financeiro", text:corpo}); }
+          else { await navigator.clipboard.writeText(corpo); toast("Texto copiado. Cole onde quiser."); return; } }
+    catch (e) { if (e && e.name==="AbortError") return; toast("Não deu para compartilhar."); return; }
+  }
+  S.sugTxt = ""; const t = $("#sugTxt"); if (t) t.value = "";
+  toast("Obrigado! Confira o envio no app que abriu.");
 }
 function promptAnalise(k){
   const meses = mesesComDados().filter(m=>m<=k).slice(-4);
@@ -854,6 +890,9 @@ function bindView(){
   const go = $("#aiGo"); if (go) go.onclick = () => { const txt = promptAnalise(S.month);
     try { navigator.clipboard.writeText(txt).then(()=>toast("Resumo copiado. Cole no Claude e envie."), ()=>toast("Não deu para copiar: abra “Ver o texto” e copie.")); } catch { toast("Abra “Ver o texto” e copie manualmente."); } };
   const ex = $("#bkExport"); if (ex) ex.onclick = exportar;
+  const st = $("#sugTxt"); if (st) st.oninput = () => { S.sugTxt = st.value; };
+  v.querySelectorAll("[data-sugt]").forEach(x => x.onclick = () => { S.sugTipo = x.dataset.sugt; v.querySelectorAll("[data-sugt]").forEach(y=>y.setAttribute("aria-pressed", y===x)); });
+  v.querySelectorAll("[data-sugvia]").forEach(x => x.onclick = () => enviarSugestao(x.dataset.sugvia));
   const on = $("#bkOn"); if (on) on.onclick = () => { S.bkConsent = true; S.bkFreq = "semanal"; render(); };
   v.querySelectorAll("[data-bkf]").forEach(x => x.onclick = () => { S.bkFreq = x.dataset.bkf; render(); });
   const ca = $("#bkCancel"); if (ca) ca.onclick = () => { S.bkConsent = false; render(); };
