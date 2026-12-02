@@ -1,6 +1,6 @@
 // Service worker: rede primeiro (atualizações chegam assim que o app abre com internet),
 // cache como reserva (o app abre mesmo offline). Suba VERSAO a cada publicação.
-const VERSAO = "2026-12-01-4";
+const VERSAO = "2026-12-02-1";
 const CACHE = "agente-financeiro-" + VERSAO;
 const ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 

@@ -210,7 +210,8 @@ td.amt.in{color:var(--pos)}
       <input id="quickText" placeholder="Escreva, fale ou fotografe: “gastei 150 de gasolina hoje”" aria-label="Descreva o lançamento">
       <button class="btn icon-btn" type="button" id="micBtn" aria-label="Lançar por voz" title="Falar"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button>
       <button class="btn icon-btn" type="button" id="camBtn" aria-label="Ler nota por foto" title="Foto da nota"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
-      <input type="file" id="camFile" accept="image/*" hidden>
+      <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+      <input type="file" id="galFile" accept="image/*" hidden>
       <button class="btn primary" type="submit" id="quickBtn">Lançar</button>
     </form>
     <div id="quickPreview" class="preview" hidden></div>
@@ -432,8 +433,17 @@ function bindStatic(){
     processarTexto($("#quickText").value);
   });
   $("#micBtn").onclick = () => voz();
-  $("#camBtn").onclick = () => $("#camFile").click();
-  $("#camFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) lerNota(f); };
+  $("#camBtn").onclick = () => {
+    const box = $("#quickPreview"); box.hidden = false;
+    box.innerHTML = `<span class="chip acc">Foto da nota</span>
+      <button class="btn small primary" id="fotoCam">Tirar foto</button>
+      <button class="btn small" id="fotoGal">Escolher da galeria</button>
+      <button class="btn small" id="fotoNo">Cancelar</button>`;
+    $("#fotoCam").onclick = () => $("#camFile").click();
+    $("#fotoGal").onclick = () => $("#galFile").click();
+    $("#fotoNo").onclick = () => { box.hidden = true; };
+  };
+  for (const id of ["#camFile", "#galFile"]) $(id).onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) lerNota(f); };
 }
 function processarTexto(texto){
     if (!canWrite()) return;
@@ -873,7 +883,7 @@ function viewBackupAuto(){
       <div><button class="btn small" id="bkOff">Desligar</button></div>
     </div>`;
 }
-const APP_VERSAO = "2026-12-01-4";
+const APP_VERSAO = "2026-12-02-1";
 const SUG_TIPOS = ["Ideia", "Problema", "Mudança no visual"];
 // Número que recebe as sugestões (só dígitos, com 55 e DDD). Vazio = o WhatsApp pede para escolher o contato.
 const SUG_WHATS = "5583993719932";
