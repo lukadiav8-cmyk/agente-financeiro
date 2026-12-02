@@ -48,4 +48,8 @@ Em **Relatório → Analisar com o Claude**, o app copia um resumo (só os totai
 
 ## Sugestões
 
-Em **Relatório → Enviar sugestão**, quem estiver testando escreve a ideia ou o problema e envia pelo WhatsApp (número em `SUG_WHATS`, no `index.html`) ou por outro app. Vai junto só a versão do app e o tipo de aparelho, nunca lançamentos ou valores.
+Em **Relatório → Enviar sugestão**, quem estiver testando escreve a ideia ou o problema e toca em **Enviar sugestão**. A mensagem vai para um Formulário Google do responsável e cai na planilha **"Sugestões Agente Financeiro (respostas)"** no Google Drive dele (sem abrir WhatsApp). Sem internet, fica guardada no aparelho e é enviada quando a conexão voltar. Ainda dá para mandar **Pelo WhatsApp** (número em `SUG_WHATS`).
+
+Vai junto só a versão do app e o tipo de aparelho, nunca lançamentos ou valores.
+
+Para revisar: abra o Claude Code nesta pasta e peça "veja as sugestões". O Claude lê a planilha, lista as sugestões e só implementa as que você aprovar.

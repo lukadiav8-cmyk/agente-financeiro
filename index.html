@@ -342,7 +342,8 @@ async function boot(){
   bindStatic(); route();
   S.mode = "local"; store = localStore; lsLoad(); pickMonth();
   render();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState==="visible") { renderBkBanner(); renderStoreNote(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState==="visible") { renderBkBanner(); renderStoreNote(); enviarFilaSugestoes(); } });
+  setTimeout(enviarFilaSugestoes, 3000);
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -887,12 +888,12 @@ function viewRelatorio(){
       </div>
     </section>
     <section class="panel" id="sugPanel"><div class="panel-head"><h2>Enviar sugestão</h2><span class="muted num">versão ${esc(APP_VERSAO)}</span></div>
-      <p class="muted" style="margin:0;max-width:68ch">Achou um problema ou teve uma ideia? Escreva aqui e envie. Seus lançamentos e valores não vão junto.</p>
+      <p class="muted" style="margin:0;max-width:68ch">Achou um problema ou teve uma ideia? Escreva aqui e toque em Enviar: a sugestão chega direto para o responsável pelo app. Seus lançamentos e valores não vão junto.</p>
       <div class="bk-opts" role="group" aria-label="Tipo de sugestão">${SUG_TIPOS.map(t=>`<button type="button" class="btn small" data-sugt="${t}" aria-pressed="${t===(S.sugTipo||SUG_TIPOS[0])}">${t}</button>`).join("")}</div>
       <textarea id="sugTxt" rows="4" maxlength="1500" placeholder="Ex.: queria uma categoria para pet; o botão X fica escondido no meu celular…" style="width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;font:inherit;font-size:.9rem">${esc(S.sugTxt||"")}</textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn small primary" data-sugvia="whatsapp">Enviar pelo WhatsApp</button>
-        <button class="btn small" data-sugvia="share">Outro app</button>
+        <button class="btn small primary" data-sugvia="form">Enviar sugestão</button>
+        <button class="btn small" data-sugvia="whatsapp">Pelo WhatsApp</button>
       </div>
     </section>`;
 }
@@ -920,7 +921,7 @@ function viewBackupAuto(){
       <div><button class="btn small" id="bkOff">Desligar</button></div>
     </div>`;
 }
-const APP_VERSAO = "2026-12-02-2";
+const APP_VERSAO = "2026-12-02-3";
 const SUG_TIPOS = ["Ideia", "Problema", "Mudança no visual"];
 // Número que recebe as sugestões (só dígitos, com 55 e DDD). Vazio = o WhatsApp pede para escolher o contato.
 const SUG_WHATS = "5583993719932";
@@ -931,10 +932,38 @@ function sugTexto(){
   const instalado = (navigator.standalone || matchMedia("(display-mode: standalone)").matches) ? "app instalado" : "navegador";
   return { tipo: S.sugTipo || SUG_TIPOS[0], txt, rodape: `App Agente Financeiro · versão ${APP_VERSAO} · ${aparelho} · ${instalado} · tela ${S.view}` };
 }
+// Formulário Google que recebe as sugestões (as respostas caem numa planilha do responsável).
+const SUG_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSe4BJixU9iXGf9AGhcUY4Rrkhf9S8pTz4F6u1qMzP_CwECZOQ/formResponse";
+const SUG_CAMPOS = { tipo:"entry.134819269", texto:"entry.1541407614", detalhes:"entry.1854987631" };
+const SUG_FILA = "agente-financeiro-sugestoes-pendentes";
+async function postarSugestao(it){
+  const body = new URLSearchParams({ [SUG_CAMPOS.tipo]: it.tipo, [SUG_CAMPOS.texto]: it.txt, [SUG_CAMPOS.detalhes]: it.rodape });
+  await fetch(SUG_FORM, { method:"POST", mode:"no-cors", body });
+}
+function lerFila(){ try { return JSON.parse(localStorage.getItem(SUG_FILA)||"[]"); } catch { return []; } }
+async function enviarFilaSugestoes(){
+  const fila = lerFila(); if (!fila.length || !navigator.onLine) return;
+  const resto = [];
+  for (const it of fila) { try { await postarSugestao(it); } catch { resto.push(it); } }
+  localStorage.setItem(SUG_FILA, JSON.stringify(resto));
+  if (fila.length > resto.length) toast("Sugestões pendentes enviadas");
+}
+window.addEventListener("online", enviarFilaSugestoes);
 async function enviarSugestao(via){
   const s = sugTexto();
   if (s.txt.length < 3) { toast("Escreva a sugestão primeiro."); $("#sugTxt")?.focus(); return; }
   const corpo = `${s.tipo}: ${s.txt}\n\n— ${s.rodape}`;
+  if (via === "form") {
+    const it = { tipo:s.tipo, txt:s.txt, rodape: s.rodape + " · " + new Date().toLocaleString("pt-BR") };
+    const btn = document.querySelector('[data-sugvia="form"]'); if (btn) { btn.disabled = true; btn.textContent = "Enviando…"; }
+    let ok = false;
+    if (navigator.onLine) { try { await postarSugestao(it); ok = true; } catch {} }
+    if (!ok) { const fila = lerFila(); fila.push(it); localStorage.setItem(SUG_FILA, JSON.stringify(fila)); }
+    S.sugTxt = ""; const t = $("#sugTxt"); if (t) t.value = "";
+    if (btn) { btn.disabled = false; btn.textContent = "Enviar sugestão"; }
+    toast(ok ? "Sugestão enviada. Obrigado!" : "Sem internet: a sugestão vai ser enviada quando a conexão voltar.");
+    return;
+  }
   if (via === "whatsapp") { window.open(`https://wa.me/${SUG_WHATS}?text=` + encodeURIComponent("Sugestão para o Agente Financeiro\n\n" + corpo), "_blank", "noopener"); }
   else {
     try { if (navigator.share) { await navigator.share({title:"Sugestão para o Agente Financeiro", text:corpo}); }
