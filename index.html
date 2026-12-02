@@ -251,27 +251,29 @@ td.amt.in{color:var(--pos)}
 (() => {
 "use strict";
 // ---------- categorias ----------
+// kw: palavras que indicam a categoria (sem acento). Palavras com "*" pesam pouco (genéricas).
 const CATS = {
   saida: [
-    {id:"combustivel", nome:"Combustível", grupo:"variavel", kw:["gasolina","etanol","alcool","diesel","posto","combustivel","abasteci","gnv"]},
-    {id:"alimentacao", nome:"Alimentação", grupo:"variavel", kw:["mercado","supermercado","comida","restaurante","lanche","ifood","padaria","almoco","jantar","feira","acougue","pizza","hortifruti","cafe"]},
-    {id:"agua", nome:"Água", grupo:"contas", kw:["agua","saneamento","cagepa","sabesp","compesa","embasa"]},
-    {id:"luz", nome:"Luz", grupo:"contas", kw:["luz","energia","energisa","enel","cemig","coelba","celpe","neoenergia"]},
-    {id:"internet", nome:"Internet e celular", grupo:"contas", kw:["internet","wifi","wi-fi","celular","telefone","fibra","recarga"]},
-    {id:"cartao", nome:"Fatura do cartão", grupo:"contas", kw:["cartao","fatura","nubank","credito"]},
-    {id:"moradia", nome:"Moradia", grupo:"fixo", kw:["aluguel","condominio","iptu","botijao","gas de cozinha"]},
-    {id:"saude", nome:"Saúde", grupo:"variavel", kw:["farmacia","remedio","medico","plano de saude","consulta","exame","dentista"]},
-    {id:"transporte", nome:"Transporte", grupo:"variavel", kw:["uber","onibus","estacionamento","pedagio","oficina","mecanico","ipva","seguro do carro","pneu"]},
-    {id:"lazer", nome:"Lazer", grupo:"variavel", kw:["cinema","bar","viagem","netflix","spotify","streaming","show","passeio","festa"]},
-    {id:"educacao", nome:"Educação", grupo:"fixo", kw:["curso","escola","faculdade","livro","mensalidade"]},
-    {id:"investimento", nome:"Guardado / investido", grupo:"poupanca", kw:["guardei","investi","poupanca","aporte","tesouro","cdb","reserva","apliquei"]},
+    {id:"combustivel", nome:"Combustível", grupo:"variavel", kw:["gasolina","etanol","alcool","diesel","posto","combustivel","abasteci","abastecer","abastecimento","gnv","shell","ipiranga","petrobras","litros","tanque"]},
+    {id:"alimentacao", nome:"Alimentação", grupo:"variavel", kw:["mercado","supermercado","mercadinho","atacadao","assai","carrefour","pao de acucar","mateus","bompreco","atacarejo","comida","restaurante","lanche","lanchonete","ifood","rappi","delivery","padaria","pao","almoco","almocei","jantar","jantei","feira","acougue","carne","frango","pizza","hamburguer","hortifruti","frutas","cafe","cafeteria","sorvete","acai","marmita","quentinha","refeicao","salgado","churrasco","bebida","agua mineral"]},
+    {id:"agua", nome:"Água", grupo:"contas", kw:["agua","conta de agua","saneamento","cagepa","sabesp","compesa","embasa","cedae","copasa","caern","casal"]},
+    {id:"luz", nome:"Luz", grupo:"contas", kw:["luz","conta de luz","energia","energisa","enel","cemig","coelba","celpe","neoenergia","cosern","eletricidade","kwh"]},
+    {id:"internet", nome:"Internet e celular", grupo:"contas", kw:["internet","wifi","wi-fi","celular","telefone","fibra","recarga","plano de celular","vivo","claro","tim","operadora","chip","banda larga"]},
+    {id:"cartao", nome:"Fatura do cartão", grupo:"contas", kw:["fatura","fatura do cartao","*cartao","*credito","nubank","credicard"]},
+    {id:"moradia", nome:"Moradia", grupo:"fixo", kw:["aluguel","condominio","iptu","botijao","gas de cozinha","gas","reforma","material de construcao","moveis","diarista","faxina","eletrodomestico"]},
+    {id:"saude", nome:"Saúde", grupo:"variavel", kw:["farmacia","drogaria","drogasil","pague menos","remedio","medicamento","medico","plano de saude","unimed","hapvida","consulta","exame","dentista","hospital","clinica","psicologo","fisioterapia","academia","otica","oculos"]},
+    {id:"transporte", nome:"Transporte", grupo:"variavel", kw:["uber","99 pop","onibus","metro","estacionamento","pedagio","oficina","mecanico","ipva","licenciamento","seguro do carro","pneu","revisao","troca de oleo","lava jato","lavagem","passagem","taxi","mototaxi","detran","multa","borracharia"]},
+    {id:"lazer", nome:"Lazer", grupo:"variavel", kw:["cinema","bar","viagem","netflix","spotify","streaming","show","passeio","festa","cerveja","praia","hotel","pousada","ingresso","prime video","disney","youtube premium","clube","jogo"]},
+    {id:"educacao", nome:"Educação", grupo:"fixo", kw:["curso","escola","faculdade","livro","mensalidade","material escolar","apostila","udemy","alura","pos graduacao","colegio"]},
+    {id:"investimento", nome:"Guardado / investido", grupo:"poupanca", kw:["guardei","investi","poupanca","aporte","tesouro","cdb","reserva","apliquei","acoes","fundo","previdencia","caixinha","cofrinho"]},
     {id:"outros", nome:"Outros gastos", grupo:"variavel", kw:[]}
   ],
   entrada: [
-    {id:"salario", nome:"Salário", kw:["salario","holerite","pagamento do mes"]},
-    {id:"extra", nome:"Renda extra", kw:["freela","extra","bico","vendi","venda","servico","comissao"]},
-    {id:"rendimentos", nome:"Rendimentos", kw:["rendimento","juros","dividendo","rendeu"]},
-    {id:"outras_entradas", nome:"Outras entradas", kw:[]}
+    {id:"salario", nome:"Salário", kw:["salario","holerite","contracheque","pagamento do mes","adiantamento","decimo terceiro","13o","ferias","plr","vale"]},
+    {id:"extra", nome:"Renda extra", kw:["extra","renda extra","hora extra","bico","freela","freelance","vendi","venda","comissao","bonus","premio"]},
+    {id:"servico", nome:"Serviços prestados", kw:["servico","servicos","cliente","projeto","consultoria","obra","laudo","art","orcamento","honorario","honorarios","diaria","mao de obra","medicao","vistoria","pericia","nota fiscal"]},
+    {id:"rendimentos", nome:"Rendimentos", kw:["rendimento","rendimentos","juros","dividendo","dividendos","rendeu","cashback","aluguel"]},
+    {id:"outras_entradas", nome:"Outras entradas", kw:["reembolso","presente","*pix","*transferencia","devolucao","restituicao","emprestimo","doacao","mesada","pensao","*deposito"]}
   ]
 };
 const CAT_BY_ID = {}; for (const t of ["saida","entrada"]) for (const c of CATS[t]) CAT_BY_ID[c.id] = {...c, tipo:t};
@@ -286,7 +288,7 @@ const BRL = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 const brl = n => BRL.format(Number(n)||0);
 const brl0 = n => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0}).format(Number(n)||0);
 const pct = (n, d=0) => (isFinite(n) ? (n*100).toFixed(d).replace(".",",") : "0") + "%";
-const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const pad = n => String(n).padStart(2,"0");
 const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const mKey = iso => iso.slice(0,7);
@@ -380,6 +382,42 @@ function mediaRecente(k, n=3){
 }
 function totalGuardado(){ return S.tx.filter(t=>t.categoria==="investimento").reduce((s,t)=>s+(+t.valor||0),0); }
 
+// ---------- classificador de tipo e categoria ----------
+const PARADAS = new Set("gastei gasto paguei pago pagar comprei compra compras recebi receber ganhei entrou entrada saida caiu hoje ontem reais real conta valor com para pra pro no na nos nas do da dos das de em um uma uns umas o a os as e que meu minha mais mes dia r".split(" "));
+const VERBO_ENTRADA = /\b(recebi|recebido|recebida|recebemos|receber|ganhei|entrou|entrada|caiu|me pagaram|me pagou|cliente pagou|depositaram|vendi|rendeu|voce recebeu|credito em conta)\b/;
+const VERBO_SAIDA = /\b(gastei|gasto|paguei|pago|pagar|comprei|compra|abasteci|debito|saida|almocei|jantei|conta de)\b/;
+function palavras(s){ return norm(s).replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w => w.length>=3 && !PARADAS.has(w) && !/^\d+$/.test(w)); }
+function pontuar(s, tipo){
+  const notas = {}; const ap = (S.cfg && S.cfg.aprende) || {};
+  for (const c of CATS[tipo]) { let n = 0;
+    for (let k of c.kw) { const fraco = k.startsWith("*"); if (fraco) k = k.slice(1);
+      if (new RegExp("(^|[^a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + (k.length<=4 ? "(?![a-z0-9])" : "")).test(s)) n += fraco ? 1 : 2 + k.length/4; }
+    if (n) notas[c.id] = n; }
+  for (const w of palavras(s)) { const a = ap[w]; if (a && a.t===tipo && CAT_BY_ID[a.c]) notas[a.c] = (notas[a.c]||0) + 10; }
+  let melhor = null, nota = 0; for (const [id,n] of Object.entries(notas)) if (n > nota) { melhor = id; nota = n; }
+  return {categoria: melhor, nota};
+}
+function classificar(texto, tipoFixo){
+  const s = norm(texto);
+  if (tipoFixo) { const r = pontuar(s, tipoFixo); return {tipo:tipoFixo, categoria: r.categoria || (tipoFixo==="entrada"?"outras_entradas":"outros")}; }
+  const e = pontuar(s, "entrada"), o = pontuar(s, "saida");
+  const vE = VERBO_ENTRADA.test(s), vS = VERBO_SAIDA.test(s);
+  let tipo;
+  if (vE && !vS) tipo = "entrada";
+  else if (vS && !vE) tipo = "saida";
+  else tipo = e.nota > o.nota + 1 ? "entrada" : "saida";
+  const r = tipo==="entrada" ? e : o;
+  return {tipo, categoria: r.categoria || (tipo==="entrada"?"outras_entradas":"outros")};
+}
+// Quando você corrige a categoria, o app guarda as palavras da descrição para acertar da próxima vez.
+function aprender(descricao, tipo, categoria){
+  const ws = palavras(descricao).filter(w => w.length>=4 || /^[a-z]{3}$/.test(w)).slice(0,6); if (!ws.length) return;
+  const ap = S.cfg.aprende = S.cfg.aprende || {};
+  for (const w of ws) ap[w] = {t:tipo, c:categoria};
+  const chaves = Object.keys(ap); if (chaves.length > 400) for (const k of chaves.slice(0, chaves.length-400)) delete ap[k];
+  lsSave();
+}
+
 // ---------- lançamento rápido (parser local) ----------
 function interpretar(texto){
   const raw = texto.trim(); if (!raw) return null;
@@ -396,12 +434,9 @@ function interpretar(texto){
   if (!vm) return {erro:"Não encontrei o valor. Inclua um número, como “80” ou “1.250,90”."};
   let valor = parseValor(vm[1]); if (vm[2]) valor *= 1000;
   if (!(valor>0)) return {erro:"O valor precisa ser maior que zero."};
-  // tipo
-  const ent = /\b(recebi|receb|ganhei|entrou|entrada|caiu|salario|holerite|freela|vendi|rendeu|rendimento|dividendo|comissao)/.test(s);
-  const tipo = ent ? "entrada" : "saida";
-  let cat = tipo==="entrada" ? "outras_entradas" : "outros";
-  for (const c of CATS[tipo]) if (c.kw.some(k => s.includes(norm(k)))) { cat = c.id; break; }
-  return { tipo, valor: Math.round(valor*100)/100, categoria: cat, descricao: raw.slice(0,80), data };
+  // tipo e categoria
+  const {tipo, categoria} = classificar(raw);
+  return { tipo, valor: Math.round(valor*100)/100, categoria, sugerida: categoria, descricao: raw.slice(0,80), data };
 }
 
 // ---------- roteamento ----------
@@ -419,6 +454,8 @@ function setTipo(t){ S.tipo=t; $("#tSaida").setAttribute("aria-pressed", t==="sa
 function bindStatic(){
   $("#fData").value = todayISO(); setTipo("saida");
   $("#tSaida").onclick = ()=>setTipo("saida"); $("#tEntrada").onclick = ()=>setTipo("entrada");
+  $("#fCat").addEventListener("change", () => { $("#fCat").dataset.mexeu = "1"; });
+  $("#fDesc").addEventListener("input", () => { if ($("#fCat").dataset.mexeu) return; const r = pontuar(norm($("#fDesc").value), S.tipo); if (r.categoria) $("#fCat").value = r.categoria; });
   $("#mPrev").onclick = ()=>{ S.month=addMonth(S.month,-1); S.monthChosen=true; render(); };
   $("#mNext").onclick = ()=>{ S.month=addMonth(S.month,1); S.monthChosen=true; render(); };
   $("#txForm").addEventListener("submit", async e => {
@@ -455,7 +492,10 @@ function processarTexto(texto){
 }
 // ---------- comandos (texto ou voz) sobre o último lançamento ----------
 function ultimoTx(){ const reais = S.tx.filter(t=>!t.exemplo); const l = reais.length ? reais : S.tx; return l.slice().sort((a,b)=>(a.criadoEm||a.data).localeCompare(b.criadoEm||b.data)).pop(); }
-function achaCategoria(s, tipo){ for (const t of tipo?[tipo]:["saida","entrada"]) for (const c of CATS[t]) if (norm(c.nome)===s || c.kw.some(k=>s.includes(norm(k))) || s.includes(norm(c.nome))) return c; return null; }
+function achaCategoria(s, tipo){
+  for (const t of tipo?[tipo]:["saida","entrada"]) for (const c of CATS[t]) if (s.includes(norm(c.nome).split(" ")[0])) return c;
+  for (const t of tipo?[tipo]:["saida","entrada"]) { const r = pontuar(s, t); if (r.categoria) return CAT_BY_ID[r.categoria]; }
+  return null; }
 function comando(texto){
   const s = norm(texto.trim()); if (!s) return null;
   const alvo = /\b(ultimo|ultima|anterior)\b/.test(s);
@@ -559,12 +599,9 @@ function interpretarNota(texto){
   const s = norm(texto);
   const entrada = /(pix|transferencia)\s+recebid|voce recebeu|credito em conta|recebimento/.test(s);
   const tipo = entrada ? "entrada" : "saida";
-  let cat = tipo==="entrada" ? "outras_entradas" : "outros";
-  const extra = { combustivel:["gasolina","etanol","diesel","posto","combust","litros"], alimentacao:["supermerc","mercado","padaria","restaurante","lanchonete","acougue","hortifruti","ifood","atacad"], saude:["farmacia","drogaria"], luz:["energia","eletric","kwh"], agua:["saneamento","agua e esgoto"], internet:["internet","fibra","telecom"] };
-  const achou = CATS[tipo].find(c => c.kw.some(k => s.includes(norm(k)))) || (tipo==="saida" && CATS.saida.find(c => (extra[c.id]||[]).some(k => s.includes(k))));
-  if (achou) cat = achou.id;
+  const cat = classificar(texto, tipo).categoria;
   const loja = (linhas.find(l => /[a-z]{3,}/i.test(l) && !/cnpj|cpf|cupom|nota|fiscal|documento|extrato|danfe|comprovante|^\W*$/i.test(l)) || "Nota").replace(/\s+/g," ").slice(0,60);
-  return { tipo, valor: Math.round(valor*100)/100, categoria: cat, descricao: loja, data, foto: true };
+  return { tipo, valor: Math.round(valor*100)/100, categoria: cat, sugerida: cat, descricao: loja, data, foto: true };
 }
 function canWrite(){ if (!store) { toast("Ainda carregando…"); return false; } if (S.readOnly) { toast("Só o dono deste painel pode alterar os dados."); return false; } return true; }
 function showPreview(err){
@@ -579,11 +616,11 @@ function showPreview(err){
     <button class="btn small" id="pvTroca">Trocar para ${p.tipo==="entrada"?"saída":"entrada"}</button>
     <button class="btn small" id="pvNo">Cancelar</button>`;
   $("#pvCat").onchange = e => { S.pending.categoria = e.target.value; };
-  $("#pvTroca").onclick = () => { p.tipo = p.tipo==="entrada"?"saida":"entrada"; p.categoria = p.tipo==="entrada"?"outras_entradas":"outros";
-    const s = norm(p.descricao); for (const c of CATS[p.tipo]) if (c.kw.some(k=>s.includes(norm(k)))) { p.categoria=c.id; break; } showPreview(); };
+  $("#pvTroca").onclick = () => { p.tipo = p.tipo==="entrada"?"saida":"entrada"; p.categoria = p.sugerida = classificar(p.descricao, p.tipo).categoria; p.trocouTipo = true; showPreview(); };
   $("#pvNo").onclick = () => { S.pending=null; box.hidden=true; };
   $("#pvOk").onclick = async () => {
-    const t = {...S.pending, criadoEm:new Date().toISOString()}; S.pending=null; box.hidden=true; $("#quickText").value="";
+    const p0 = S.pending; if (p0.categoria !== p0.sugerida || p0.trocouTipo) aprender(p0.descricao, p0.tipo, p0.categoria);
+    const t = {...p0, criadoEm:new Date().toISOString()}; delete t.sugerida; delete t.trocouTipo; S.pending=null; box.hidden=true; $("#quickText").value="";
     try { await store.add(t); S.month = mKey(t.data); S.monthChosen = true; toast(`Lançado: ${CAT_BY_ID[t.categoria].nome} ${brl(t.valor)}`); render(); } catch {}
   };
 }
@@ -883,7 +920,7 @@ function viewBackupAuto(){
       <div><button class="btn small" id="bkOff">Desligar</button></div>
     </div>`;
 }
-const APP_VERSAO = "2026-12-02-1";
+const APP_VERSAO = "2026-12-02-2";
 const SUG_TIPOS = ["Ideia", "Problema", "Mudança no visual"];
 // Número que recebe as sugestões (só dígitos, com 55 e DDD). Vazio = o WhatsApp pede para escolher o contato.
 const SUG_WHATS = "5583993719932";
